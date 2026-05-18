@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracker Genially</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap');
+
+    :root {
+      --clr-bg:        #ffffff;
+      --clr-border:    #E2E8F0;
+      --clr-text:      #1E293B;
+      --clr-sub:       #64748B;
+      --clr-primary:   #6366F1;
+      --clr-success:   #10B981;
+      --clr-danger:    #EF4444;
+      --clr-locked:    #94A3B8;
+      --radius:        18px;
+      --shadow:        0 8px 30px rgba(0,0,0,.10);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    html, body {
+      width:100%; height:100%;
+      background: transparent;
+      font-family: 'Nunito', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ── Card ──────────────────────────────────────────── */
+    .card {
+      background: var(--clr-bg);
+      border-radius: var(--radius);
+      border: 2px solid var(--clr-border);
+      padding: 22px 24px 20px;
+      width: 270px;
+      text-align: center;
+      box-shadow: var(--shadow);
+      transition: border-color .3s, background .3s;
+    }
+
+    .card.is-success {
+      background: #F0FDF4;
+      border-color: var(--clr-success);
+    }
+    .card.is-locked {
+      background: #F8FAFC;
+      border-color: var(--clr-locked);
+    }
+    .card.is-unlocked {
+      background: #EEF2FF;
+      border-color: var(--clr-primary);
+      animation: glowPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes glowPulse {
+      0%,100% { box-shadow: 0 8px 30px rgba(99,102,241,.18); }
+      50%      { box-shadow: 0 8px 40px rgba(99,102,241,.45); }
+    }
+
+    /* ── Icon ──────────────────────────────────────────── */
+    .icon {
+      font-size: 2.4rem;
+      line-height: 1;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .icon.spin-in { animation: spinIn .45s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes spinIn {
+      from { transform: scale(0) rotate(-30deg); opacity:0; }
+      to   { transform: scale(1) rotate(0deg);  opacity:1; }
+    }
+
+    /* ── Title / Text ───────────────────────────────────── */
+    h2 {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--clr-text);
+      margin-bottom: 4px;
+      letter-spacing: -.3px;
+    }
+
+    p {
+      font-size: .78rem;
+      color: var(--clr-sub);
+      line-height: 1.45;
+    }
+
+    p.alert { color: var(--clr-danger); margin-top: 5px; font-weight: 700; }
+    p.small  { font-size: .68rem; color: #B0BEC5; margin-top: 8px; }
+
+    /* ── Button ─────────────────────────────────────────── */
+    .btn {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 10px 0;
+      border-radius: 10px;
+      border: none;
+      font-family: inherit;
+      font-size: .85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: filter .2s, transform .15s;
+    }
+    .btn:hover  { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary { background: var(--clr-primary); color:#fff; }
+    .btn-success { background: var(--clr-success); color:#fff; }
+    .btn-danger  { background: var(--clr-danger);  color:#fff; }
+    .btn-neutral { background: var(--clr-border);  color: var(--clr-text); }
+
+    /* ── Progress bar ───────────────────────────────────── */
+    .bar-track {
+      background: #E2E8F0;
+      border-radius: 99px;
+      height: 8px;
+      margin: 10px 0 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--clr-success);
+      border-radius: 99px;
+      transition: width .6s ease;
+    }
+
+    /* ── Step dots ──────────────────────────────────────── */
+    .dots {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin: 10px 0 6px;
+    }
+    .dot {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .72rem; font-weight: 800;
+      transition: background .3s, color .3s;
+    }
+    .dot.done    { background: var(--clr-success); color: #fff; }
+    .dot.pending { background: #E2E8F0;            color: #94A3B8; }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    hr { border: none; border-top: 1px solid var(--clr-border); margin: 14px 0 0; }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    /* ═══════════════════════════════════════════════════════
+       CONFIGURATION  (via URL params)
+       ─────────────────────────────────────────────────────
+       mode=step     → widget de validation d'une étape
+       mode=final    → portail de l'étape finale
+       mode=progress → jauge de progression (optionnel)
+       mode=reset    → réinitialisation (admin)
+
+       id=N          → numéro de l'étape (1..5)
+       total=5       → nombre total d'étapes (défaut: 5)
+       key=myjeu     → identifiant unique du jeu (défaut: "jeu")
+       label=...     → texte affiché pour l'étape
+    ═══════════════════════════════════════════════════════ */
+
+    const p     = new URLSearchParams(location.search);
+    const MODE  = p.get('mode')  || 'step';
+    const ID    = p.get('id')    || '1';
+    const TOTAL = parseInt(p.get('total') || '5');
+    const KEY   = 'genially_game_' + (p.get('key') || 'jeu');
+    const LABEL = p.get('label') || ('Étape ' + ID);
+
+    /* ─── Storage ─────────────────────────────────────── */
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)||'{}'); } catch { return {}; } };
+    const save = s  => localStorage.setItem(KEY, JSON.stringify(s));
+
+    const markDone  = id => { const s=load(); s['s'+id]=1; save(s); };
+    const isDone    = id => !!load()['s'+id];
+    const countDone = n  => { const s=load(); let c=0; for(let i=1;i<=n;i++) if(s['s'+i]) c++; return c; };
+    const allDone   = n  => countDone(n) === n;
+    const resetAll  = () => localStorage.removeItem(KEY);
+
+    /* ─── App ─────────────────────────────────────────── */
+    const app = document.getElementById('app');
+
+    function render() {
+      if      (MODE === 'step')     renderStep();
+      else if (MODE === 'final')    renderFinal();
+      else if (MODE === 'progress') renderProgress();
+      else if (MODE === 'reset')    renderReset();
+      else app.innerHTML = `<div class="card"><p>Mode inconnu : "${MODE}"</p></div>`;
+    }
+
+    /* ──────────────────────────────────────────────────────
+       MODE STEP  —  valider une étape
+    ────────────────────────────────────────────────────── */
+    function renderStep() {
+      if (isDone(ID)) {
+        app.innerHTML = `
+          <div class="card is-success">
+            <span class="icon spin-in">✅</span>
+            <h2>${LABEL}</h2>
+            <p>Étape validée avec succès !</p>
+          </div>`;
+      } else {
+        app.innerHTML = `
+          <div class="card">
+            <span class="icon">🎯</span>
+            <h2>${LABEL}</h2>
+            <p>Cliquez sur le bouton une fois<br>cette étape terminée.</p>
+            <button class="btn btn-primary" onclick="validateStep()">✓ Valider cette étape</button>
+          </div>`;
+      }
+    }
+
+    function validateStep() {
+      markDone(ID);
+      render();
+    }
+
+    /* ──────────────────────────────────────────────────────
+       MODE FINAL  —  portail de l'étape finale
+    ────────────────────────────────────────────────────── */
+    let _prevDone = null;
+
+    function renderFinal() {
+      const done  = allDone(TOTAL);
+      const count = countDone(TOTAL);
+      _prevDone   = done;
+
+      if (done) {
+        app.innerHTML = `
+          <div class="card is-unlocked">
+            <span class="icon spin-in">🔓</span>
+            <h2>Accès déverrouillé !</h2>
+            <p>Toutes les étapes sont complétées.<br>Vous pouvez continuer !</p>
+          </div>`;
+      } else {
+        // Liste des étapes manquantes
+        const s = load();
+        const missing = [];
+        for (let i = 1; i <= TOTAL; i++) if (!s['s'+i]) missing.push(i);
+
+        app.innerHTML = `
+          <div class="card is-locked">
+            <span class="icon">🔒</span>
+            <h2>Accès verrouillé</h2>
+            <p>${count} / ${TOTAL} étapes complétées</p>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${Math.round(count/TOTAL*100)}%"></div>
+            </div>
+            <p class="alert">Manquantes : ${missing.map(n=>'Étape '+n).join(' · ')}</p>
+            <p class="small">↻ La page se met à jour automatiquement</p>
+          </div>`;
+      }
+    }
+
+    // Vérification automatique toutes les 2 s
+    function startFinalWatcher() {
+      setInterval(() => {
+        const now = allDone(TOTAL);
+        if (now !== _prevDone) render();
+      }, 2000);
+    }
+
+    /* ──────────────────────────────────────────────────────
+       MODE PROGRESS  —  jauge de progression (optionnel)
+    ────────────────────────────────────────────────────── */
+    function renderProgress() {
+      const count = countDone(TOTAL);
+      const pct   = Math.round(count / TOTAL * 100);
+      const s     = load();
+
+      const dots = Array.from({length: TOTAL}, (_, i) => {
+        const ok = !!s['s'+(i+1)];
+        return `<div class="dot ${ok?'done':'pending'}">${ok?'✓':i+1}</div>`;
+      }).join('');
+
+      app.innerHTML = `
+        <div class="card">
+          <span class="icon">📊</span>
+          <h2>Progression : ${count} / ${TOTAL}</h2>
+          <div class="dots">${dots}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%"></div>
+          </div>
+          <p>${pct} % complété</p>
+          <p class="small">↻ Actualisez pour mettre à jour</p>
+        </div>`;
+    }
+
+    /* ──────────────────────────────────────────────────────
+       MODE RESET  —  réinitialisation (admin)
+    ────────────────────────────────────────────────────── */
+    function renderReset() {
+      const count = countDone(TOTAL);
+      app.innerHTML = `
+        <div class="card">
+          <span class="icon">⚙️</span>
+          <h2>Administration</h2>
+          <p>${count} étape(s) validée(s) en cours</p>
+          <button class="btn btn-danger" onclick="handleReset()">🗑️ Réinitialiser la progression</button>
+        </div>`;
+    }
+
+    function handleReset() {
+      resetAll();
+      app.innerHTML = `
+        <div class="card is-success">
+          <span class="icon spin-in">✅</span>
+          <h2>Progression réinitialisée</h2>
+          <p>Toutes les étapes sont remises à zéro.</p>
+          <button class="btn btn-neutral" onclick="render()">↩ Retour</button>
+        </div>`;
+    }
+
+    /* ─── Init ─────────────────────────────────────────── */
+    render();
+    if (MODE === 'final') startFinalWatcher();
+  </script>
+</body>
+</html>
